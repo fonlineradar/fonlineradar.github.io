@@ -89,6 +89,26 @@
     animation: blink 1s steps(1) infinite;
   }
 
+  /* news ticker */
+  .ticker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5; /* below the CRT layers, so scanlines and vignette cover it too */
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0.5em 0;
+    pointer-events: none;
+    text-shadow: 0 0 3px var(--glow), 0 0 10px rgba(34, 224, 34, 0.12);
+  }
+  .ticker span {
+    display: inline-block;
+    padding-left: 100%; /* starts off the right edge */
+    animation: ticker 25s linear infinite; /* higher = slower */
+  }
+  .ticker:hover span { animation-play-state: paused; }
+
   /* cursor glow: a soft egg-shaped bright area */
   .egg {
     position: fixed;
@@ -142,6 +162,7 @@
     animation: roll 22s linear infinite;
   }
 
+  @keyframes ticker { to { transform: translateX(-100%); } }
   @keyframes roll { 0%, 75% { transform: translateY(0); } 100% { transform: translateY(140vh); } }
   @keyframes blink { 50% { opacity: 0; } }
   @keyframes flicker {
@@ -154,13 +175,18 @@
   @media (prefers-reduced-motion: reduce) {
     main, .bar, .cursor { animation: none; }
     .bar { display: none; }
+    .ticker { white-space: normal; text-align: center; }
+    .ticker span { animation: none; padding: 0 1rem; }
   }
 </style>
 </head>
 <body>
+  <div class="ticker">
+    <span id="news">Loading news...</span>
+  </div>
   <main>
     <img class="logo" src="radar.png" width="200" height="200" alt="FOnline Radar logo">
-    <p>FOnline Radar is a primarily Discord-based info hub featuring server trackers, player counters, stats, links, media, and news from across the FOnline bubble, alongside chats with devs and community. Beyond FOnline, it brings you updates on the broader Fallout universe and its modding scene, as well as the post-apocalyptic and RPG genres, including indie projects.</p>
+    <p id="about">FOnline Radar is a primarily Discord-based info hub featuring server trackers, player counters, stats, links, media, and news from across the FOnline bubble, alongside chats with devs and community. Beyond FOnline, it brings you updates on the broader Fallout universe and its modding scene, as well as the post-apocalyptic and RPG genres, including indie projects.</p>
     <p class="cta">What are you waiting for? Get in range!</p>
     <p><a class="link" href="https://discord.gg/zxh7Zbsxfy" target="_blank" rel="noopener">discord.gg/zxh7Zbsxfy</a><span class="cursor" aria-hidden="true"></span></p>
   </main>
@@ -189,6 +215,34 @@
       window.addEventListener("pointerup", function (e) {
         if (e.pointerType === "touch") egg.classList.remove("on");
       });
+    })();
+  </script>
+  <script>
+    // News ticker: reads headlines from news.txt (one per line)
+    (function () {
+      var el = document.getElementById("news");
+      var SPEED = 90; // pixels per second
+      function show(text) {
+        el.textContent = text;
+        el.style.animationDuration = Math.max(10, el.offsetWidth / SPEED) + "s";
+      }
+      fetch("news.txt?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+        .then(function (t) {
+          var lines = t.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+          show(lines.length ? lines.join("   +++   ") : "FOnline Radar");
+        })
+        .catch(function () { show("FOnline Radar"); });
+    })();
+  </script>
+  <script>
+    // Main text: replaced by the contents of about.txt if it loads
+    (function () {
+      var el = document.getElementById("about");
+      fetch("about.txt?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+        .then(function (t) { t = t.trim(); if (t) el.textContent = t; })
+        .catch(function () {});
     })();
   </script>
 </body>
