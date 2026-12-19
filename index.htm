@@ -116,6 +116,18 @@
     animation: ticker 25s linear infinite; /* higher = slower */
   }
   .ticker:hover span { animation-play-state: paused; }
+  /* links inside the ticker */
+  .ticker a {
+    pointer-events: auto;
+    color: var(--phosphor);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .ticker a:hover, .ticker a:focus-visible {
+    background: var(--phosphor);
+    color: #000;
+    text-shadow: none;
+  }
 
   /* cursor glow: a soft egg-shaped bright area */
   .egg {
@@ -242,18 +254,32 @@
   </script>
   <script>
     // News ticker: reads headlines from news.txt (one per line)
+    // Links: write [text](https://...) or just paste a bare https:// link
     (function () {
       var el = document.getElementById("news");
       var SPEED = 90; // pixels per second
-      function show(text) {
-        el.textContent = text;
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function linkify(line) {
+        var re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/\S+)/g;
+        var out = "", last = 0, m;
+        while ((m = re.exec(line))) {
+          out += esc(line.slice(last, m.index));
+          out += '<a href="' + esc(m[2] || m[3]) + '" target="_blank" rel="noopener">' + esc(m[1] || m[3]) + '</a>';
+          last = re.lastIndex;
+        }
+        return out + esc(line.slice(last));
+      }
+      function show(html) {
+        el.innerHTML = html;
         el.style.animationDuration = Math.max(10, el.offsetWidth / SPEED) + "s";
       }
       fetch("news.txt?t=" + Date.now(), { cache: "no-store" })
         .then(function (r) { if (!r.ok) throw 0; return r.text(); })
         .then(function (t) {
           var lines = t.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
-          show(lines.length ? lines.join("   +++   ") : "FOnline Radar");
+          show(lines.length ? lines.map(linkify).join("&nbsp;&nbsp;&nbsp;+++&nbsp;&nbsp;&nbsp;") : "FOnline Radar");
         })
         .catch(function () { show("FOnline Radar"); });
     })();
